@@ -1,0 +1,1226 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Shadow Knight Adventure</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Merriweather:wght@400;700&display=swap');
+    
+    * {
+      touch-action: manipulation;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+    
+    .game-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+    
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    
+    .control-btn {
+      position: absolute;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      transition: transform 0.1s, opacity 0.1s;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    
+    .control-btn:active {
+      transform: scale(0.9);
+      opacity: 1;
+    }
+    
+    .d-pad {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+    }
+    
+    .d-pad-btn {
+      width: 60px;
+      height: 60px;
+      background: rgba(255,255,255,0.15);
+      border: 2px solid rgba(255,255,255,0.3);
+      color: rgba(255,255,255,0.8);
+    }
+    
+    .action-btns {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+    }
+    
+    .action-btn {
+      width: 70px;
+      height: 70px;
+      font-weight: bold;
+      font-family: 'Cinzel', serif;
+      font-size: 14px;
+    }
+    
+    .jump-btn {
+      background: linear-gradient(135deg, rgba(59,130,246,0.6), rgba(37,99,235,0.8));
+      border: 3px solid rgba(147,197,253,0.6);
+      color: white;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+      box-shadow: 0 4px 15px rgba(59,130,246,0.4);
+    }
+    
+    .attack-btn {
+      background: linear-gradient(135deg, rgba(239,68,68,0.6), rgba(185,28,28,0.8));
+      border: 3px solid rgba(252,165,165,0.6);
+      color: white;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+      box-shadow: 0 4px 15px rgba(239,68,68,0.4);
+    }
+    
+    .magic-btn {
+      background: linear-gradient(135deg, rgba(168,85,247,0.6), rgba(126,34,206,0.8));
+      border: 3px solid rgba(216,180,254,0.6);
+      color: white;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+      box-shadow: 0 4px 15px rgba(168,85,247,0.4);
+    }
+    
+    .hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 100;
+    }
+    
+    .health-bar-container {
+      width: 150px;
+      height: 20px;
+      background: rgba(0,0,0,0.5);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid rgba(255,255,255,0.3);
+    }
+    
+    .health-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #ef4444, #f87171);
+      transition: width 0.3s;
+      border-radius: 8px;
+    }
+    
+    .mana-bar-container {
+      width: 120px;
+      height: 14px;
+      background: rgba(0,0,0,0.5);
+      border-radius: 7px;
+      overflow: hidden;
+      border: 2px solid rgba(255,255,255,0.3);
+      margin-top: 5px;
+    }
+    
+    .mana-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #8b5cf6, #a78bfa);
+      transition: width 0.3s;
+      border-radius: 5px;
+    }
+    
+    .score-display {
+      font-family: 'Cinzel', serif;
+      color: #fcd34d;
+      font-size: 18px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+      background: rgba(0,0,0,0.4);
+      padding: 8px 16px;
+      border-radius: 20px;
+      border: 2px solid rgba(252,211,77,0.4);
+    }
+    
+    .game-over-screen, .start-screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,0,0,0.85);
+      z-index: 200;
+      font-family: 'Cinzel', serif;
+    }
+    
+    .game-title {
+      font-size: clamp(24px, 8vw, 48px);
+      color: #fcd34d;
+      text-shadow: 0 4px 20px rgba(252,211,77,0.5), 0 2px 4px rgba(0,0,0,0.8);
+      margin-bottom: 20px;
+      text-align: center;
+      padding: 0 20px;
+    }
+    
+    .start-btn, .restart-btn {
+      padding: 15px 40px;
+      font-size: 20px;
+      font-family: 'Cinzel', serif;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: white;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+      box-shadow: 0 6px 20px rgba(245,158,11,0.4);
+      transition: transform 0.2s, box-shadow 0.2s;
+      pointer-events: auto;
+    }
+    
+    .start-btn:hover, .restart-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(245,158,11,0.6);
+    }
+    
+    .final-score {
+      font-size: 24px;
+      color: #fcd34d;
+      margin: 20px 0;
+    }
+    
+    .instructions {
+      color: rgba(255,255,255,0.7);
+      font-size: 14px;
+      margin-top: 30px;
+      text-align: center;
+      font-family: 'Merriweather', serif;
+      max-width: 300px;
+      line-height: 1.6;
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    
+    .floating {
+      animation: float 3s ease-in-out infinite;
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-gray-900">
+  <div class="game-container" id="gameContainer">
+   <canvas id="gameCanvas"></canvas><!-- HUD -->
+   <div class="hud" id="hud" style="display: none;">
+    <div>
+     <div class="health-bar-container">
+      <div class="health-bar" id="healthBar" style="width: 100%;"></div>
+     </div>
+     <div class="mana-bar-container">
+      <div class="mana-bar" id="manaBar" style="width: 100%;"></div>
+     </div>
+    </div>
+    <div class="score-display">
+     ⚔️ <span id="scoreDisplay">0</span>
+    </div>
+   </div><!-- D-Pad Controls -->
+   <div class="d-pad" id="dpad" style="display: none;">
+    <div style="display: flex; gap: 5px;">
+     <button class="control-btn d-pad-btn" id="leftBtn" style="margin-right: 50px;">◀</button> <button class="control-btn d-pad-btn" id="rightBtn">▶</button>
+    </div>
+   </div><!-- Action Buttons -->
+   <div class="action-btns" id="actionBtns" style="display: none;">
+    <div style="display: flex; gap: 10px; align-items: flex-end;">
+     <button class="control-btn action-btn magic-btn" id="magicBtn" style="margin-bottom: 40px;">✨</button> <button class="control-btn action-btn attack-btn" id="attackBtn">⚔️</button> <button class="control-btn action-btn jump-btn" id="jumpBtn" style="margin-bottom: 40px;">▲</button>
+    </div>
+   </div><!-- Start Screen -->
+   <div class="start-screen" id="startScreen">
+    <div class="floating">
+     <div style="font-size: 60px; margin-bottom: 10px;">
+      ⚔️
+     </div>
+    </div>
+    <h1 class="game-title" id="gameTitle">Shadow Knight Adventure</h1><button class="start-btn" id="startBtn">MULAI PETUALANGAN</button>
+    <p class="instructions">Gunakan tombol arah untuk bergerak<br>
+      ▲ Lompat | ⚔️ Serang | ✨ Sihir<br>
+      Kalahkan monster dan kumpulkan koin!</p>
+   </div><!-- Game Over Screen -->
+   <div class="game-over-screen" id="gameOverScreen" style="display: none;">
+    <h1 class="game-title">GAME OVER</h1>
+    <div class="final-score">
+     Skor Akhir: <span id="finalScore">0</span>
+    </div><button class="restart-btn" id="restartBtn">MAIN LAGI</button>
+   </div>
+  </div>
+  <script>
+    // Config and SDK
+    const defaultConfig = {
+      game_title: 'Shadow Knight Adventure',
+      primary_color: '#1e1b4b',
+      secondary_color: '#fcd34d',
+      text_color: '#ffffff'
+    };
+    
+    let config = { ...defaultConfig };
+    
+    // Initialize Element SDK
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (newConfig) => {
+          config = { ...defaultConfig, ...newConfig };
+          updateUI();
+        },
+        mapToCapabilities: (cfg) => ({
+          recolorables: [
+            {
+              get: () => cfg.primary_color || defaultConfig.primary_color,
+              set: (v) => { cfg.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); }
+            },
+            {
+              get: () => cfg.secondary_color || defaultConfig.secondary_color,
+              set: (v) => { cfg.secondary_color = v; window.elementSdk.setConfig({ secondary_color: v }); }
+            }
+          ],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (cfg) => new Map([
+          ['game_title', cfg.game_title || defaultConfig.game_title]
+        ])
+      });
+    }
+    
+    function updateUI() {
+      const titleEl = document.getElementById('gameTitle');
+      if (titleEl) {
+        titleEl.textContent = config.game_title || defaultConfig.game_title;
+      }
+    }
+    
+    // Game Constants
+    const GRAVITY = 0.6;
+    const FRICTION = 0.85;
+    const PLAYER_SPEED = 5;
+    const JUMP_FORCE = -14;
+    const DOUBLE_JUMP_FORCE = -12;
+    
+    // Game State
+    let canvas, ctx;
+    let gameRunning = false;
+    let score = 0;
+    let cameraX = 0;
+    let particles = [];
+    let projectiles = [];
+    let enemies = [];
+    let coins = [];
+    let platforms = [];
+    let lastTime = 0;
+    let deltaTime = 0;
+    
+    // Player
+    const player = {
+      x: 100,
+      y: 300,
+      width: 40,
+      height: 60,
+      vx: 0,
+      vy: 0,
+      health: 100,
+      maxHealth: 100,
+      mana: 100,
+      maxMana: 100,
+      grounded: false,
+      jumping: false,
+      canDoubleJump: true,
+      attacking: false,
+      attackTimer: 0,
+      attackCooldown: 0,
+      facingRight: true,
+      animFrame: 0,
+      animTimer: 0,
+      invincible: false,
+      invincibleTimer: 0
+    };
+    
+    // Controls
+    const controls = {
+      left: false,
+      right: false,
+      jump: false,
+      attack: false,
+      magic: false
+    };
+    
+    // Initialize
+    function init() {
+      canvas = document.getElementById('gameCanvas');
+      ctx = canvas.getContext('2d');
+      
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+      
+      setupControls();
+      generateLevel();
+      
+      document.getElementById('startBtn').addEventListener('click', startGame);
+      document.getElementById('restartBtn').addEventListener('click', restartGame);
+    }
+    
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    
+    function setupControls() {
+      // D-Pad
+      const leftBtn = document.getElementById('leftBtn');
+      const rightBtn = document.getElementById('rightBtn');
+      const jumpBtn = document.getElementById('jumpBtn');
+      const attackBtn = document.getElementById('attackBtn');
+      const magicBtn = document.getElementById('magicBtn');
+      
+      // Touch events for movement buttons
+      ['touchstart', 'mousedown'].forEach(evt => {
+        leftBtn.addEventListener(evt, (e) => { e.preventDefault(); controls.left = true; });
+        rightBtn.addEventListener(evt, (e) => { e.preventDefault(); controls.right = true; });
+      });
+      
+      ['touchend', 'mouseup', 'touchcancel', 'mouseleave'].forEach(evt => {
+        leftBtn.addEventListener(evt, (e) => { e.preventDefault(); controls.left = false; });
+        rightBtn.addEventListener(evt, (e) => { e.preventDefault(); controls.right = false; });
+      });
+      
+      // Action buttons
+      ['touchstart', 'mousedown'].forEach(evt => {
+        jumpBtn.addEventListener(evt, (e) => { e.preventDefault(); handleJump(); });
+        attackBtn.addEventListener(evt, (e) => { e.preventDefault(); handleAttack(); });
+        magicBtn.addEventListener(evt, (e) => { e.preventDefault(); handleMagic(); });
+      });
+      
+      // Keyboard controls
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a') controls.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd') controls.right = true;
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') handleJump();
+        if (e.key === 'z' || e.key === 'j') handleAttack();
+        if (e.key === 'x' || e.key === 'k') handleMagic();
+      });
+      
+      document.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a') controls.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd') controls.right = false;
+      });
+    }
+    
+    function handleJump() {
+      if (!gameRunning) return;
+      
+      if (player.grounded) {
+        player.vy = JUMP_FORCE;
+        player.grounded = false;
+        player.canDoubleJump = true;
+        createDustParticles(player.x + player.width/2, player.y + player.height);
+      } else if (player.canDoubleJump) {
+        player.vy = DOUBLE_JUMP_FORCE;
+        player.canDoubleJump = false;
+        createJumpParticles(player.x + player.width/2, player.y + player.height/2);
+      }
+    }
+    
+    function handleAttack() {
+      if (!gameRunning || player.attackCooldown > 0) return;
+      
+      player.attacking = true;
+      player.attackTimer = 25;
+      player.attackCooldown = 20;
+      
+      createSlashParticles();
+      
+      // Check enemy hits - larger and more forgiving range
+      enemies.forEach(enemy => {
+        if (!enemy.dead) {
+          const attackRange = player.facingRight ? 
+            { x: player.x + player.width, y: player.y - 30, width: 80, height: 120 } :
+            { x: player.x - 80, y: player.y - 30, width: 80, height: 120 };
+          
+          if (rectCollision(attackRange, enemy)) {
+            enemy.health -= 40;
+            enemy.hitTimer = 15;
+            enemy.knockbackX = player.facingRight ? 8 : -8;
+            enemy.knockbackY = -4;
+            createHitParticles(enemy.x + enemy.width/2, enemy.y + enemy.height/2);
+            
+            if (enemy.health <= 0) {
+              enemy.dead = true;
+              score += 100;
+              createDeathParticles(enemy.x + enemy.width/2, enemy.y + enemy.height/2);
+            }
+          }
+        }
+      });
+    }
+    
+    function handleMagic() {
+      if (!gameRunning || player.mana < 25) return;
+      
+      player.mana -= 25;
+      
+      const projectile = {
+        x: player.facingRight ? player.x + player.width : player.x,
+        y: player.y + player.height/2 - 10,
+        width: 30,
+        height: 20,
+        vx: player.facingRight ? 12 : -12,
+        damage: 50,
+        life: 100
+      };
+      
+      projectiles.push(projectile);
+      createMagicCastParticles(projectile.x, projectile.y);
+    }
+    
+    function generateLevel() {
+      platforms = [];
+      enemies = [];
+      coins = [];
+      
+      // Ground
+      platforms.push({ x: -500, y: canvas.height - 60, width: 8000, height: 60, type: 'ground' });
+      
+      // Generate platforms
+      for (let i = 0; i < 50; i++) {
+        const x = 300 + i * 350 + Math.random() * 150;
+        const y = canvas.height - 150 - Math.random() * 200;
+        const width = 100 + Math.random() * 150;
+        
+        platforms.push({ x, y, width, height: 25, type: 'platform' });
+        
+        // Add coins on platforms
+        if (Math.random() > 0.3) {
+          coins.push({
+            x: x + width/2 - 15,
+            y: y - 40,
+            width: 30,
+            height: 30,
+            collected: false,
+            bobOffset: Math.random() * Math.PI * 2
+          });
+        }
+      }
+      
+      // Generate enemies
+      for (let i = 0; i < 30; i++) {
+        const x = 500 + i * 400 + Math.random() * 200;
+        const type = Math.random() > 0.6 ? 'slime' : 'skeleton';
+        
+        enemies.push({
+          x,
+          y: canvas.height - 60 - (type === 'slime' ? 40 : 60),
+          width: type === 'slime' ? 50 : 40,
+          height: type === 'slime' ? 40 : 60,
+          vx: 0,
+          type,
+          health: type === 'slime' ? 50 : 80,
+          maxHealth: type === 'slime' ? 50 : 80,
+          dead: false,
+          hitTimer: 0,
+          moveTimer: 0,
+          direction: Math.random() > 0.5 ? 1 : -1,
+          animFrame: 0,
+          animTimer: 0
+        });
+      }
+    }
+    
+    function startGame() {
+      document.getElementById('startScreen').style.display = 'none';
+      document.getElementById('hud').style.display = 'flex';
+      document.getElementById('dpad').style.display = 'block';
+      document.getElementById('actionBtns').style.display = 'block';
+      
+      gameRunning = true;
+      score = 0;
+      player.health = player.maxHealth;
+      player.mana = player.maxMana;
+      player.x = 100;
+      player.y = 300;
+      player.vx = 0;
+      player.vy = 0;
+      cameraX = 0;
+      
+      generateLevel();
+      requestAnimationFrame(gameLoop);
+    }
+    
+    function restartGame() {
+      document.getElementById('gameOverScreen').style.display = 'none';
+      startGame();
+    }
+    
+    function gameLoop(timestamp) {
+      if (!gameRunning) return;
+      
+      deltaTime = Math.min((timestamp - lastTime) / 16.67, 3);
+      lastTime = timestamp;
+      
+      update();
+      render();
+      
+      requestAnimationFrame(gameLoop);
+    }
+    
+    function update() {
+      // Player movement
+      if (controls.left) {
+        player.vx -= PLAYER_SPEED * 0.2 * deltaTime;
+        player.facingRight = false;
+      }
+      if (controls.right) {
+        player.vx += PLAYER_SPEED * 0.2 * deltaTime;
+        player.facingRight = true;
+      }
+      
+      // Apply friction
+      player.vx *= Math.pow(FRICTION, deltaTime);
+      
+      // Clamp velocity
+      player.vx = Math.max(-PLAYER_SPEED, Math.min(PLAYER_SPEED, player.vx));
+      
+      // Apply gravity
+      player.vy += GRAVITY * deltaTime;
+      player.vy = Math.min(player.vy, 20);
+      
+      // Move player
+      player.x += player.vx * deltaTime;
+      player.y += player.vy * deltaTime;
+      
+      // Platform collision
+      player.grounded = false;
+      platforms.forEach(plat => {
+        if (player.vy >= 0 &&
+            player.x + player.width > plat.x &&
+            player.x < plat.x + plat.width &&
+            player.y + player.height > plat.y &&
+            player.y + player.height < plat.y + plat.height + player.vy * deltaTime + 10) {
+          player.y = plat.y - player.height;
+          player.vy = 0;
+          player.grounded = true;
+          player.canDoubleJump = true;
+        }
+      });
+      
+      // Update attack timer
+      if (player.attackTimer > 0) player.attackTimer -= deltaTime;
+      else player.attacking = false;
+      if (player.attackCooldown > 0) player.attackCooldown -= deltaTime;
+      
+      // Regenerate mana
+      if (player.mana < player.maxMana) {
+        player.mana += 0.1 * deltaTime;
+      }
+      
+      // Invincibility
+      if (player.invincible) {
+        player.invincibleTimer -= deltaTime;
+        if (player.invincibleTimer <= 0) {
+          player.invincible = false;
+        }
+      }
+      
+      // Animation
+      player.animTimer += deltaTime;
+      if (player.animTimer > 8) {
+        player.animTimer = 0;
+        player.animFrame = (player.animFrame + 1) % 4;
+      }
+      
+      // Update camera
+      const targetCameraX = player.x - canvas.width / 3;
+      cameraX += (targetCameraX - cameraX) * 0.08 * deltaTime;
+      cameraX = Math.max(0, cameraX);
+      
+      // Update enemies
+      enemies.forEach(enemy => {
+        if (enemy.dead) return;
+        
+        enemy.moveTimer += deltaTime;
+        if (enemy.moveTimer > 60) {
+          enemy.moveTimer = 0;
+          enemy.direction *= -1;
+        }
+        
+        enemy.vx = enemy.direction * (enemy.type === 'slime' ? 1.5 : 2);
+        enemy.x += enemy.vx * deltaTime;
+        
+        if (enemy.hitTimer > 0) enemy.hitTimer -= deltaTime;
+        
+        // Enemy animation
+        enemy.animTimer += deltaTime;
+        if (enemy.animTimer > 10) {
+          enemy.animTimer = 0;
+          enemy.animFrame = (enemy.animFrame + 1) % 2;
+        }
+        
+        // Player collision
+        if (!player.invincible && rectCollision(player, enemy)) {
+          player.health -= 15;
+          player.invincible = true;
+          player.invincibleTimer = 60;
+          player.vx = player.x < enemy.x ? -8 : 8;
+          player.vy = -6;
+          createHitParticles(player.x + player.width/2, player.y + player.height/2);
+        }
+      });
+      
+      // Remove dead enemies
+      enemies = enemies.filter(e => !e.dead || e.deathTimer === undefined || e.deathTimer > 0);
+      
+      // Update projectiles
+      projectiles.forEach(proj => {
+        proj.x += proj.vx * deltaTime;
+        proj.life -= deltaTime;
+        
+        // Create trail
+        if (Math.random() > 0.5) {
+          particles.push({
+            x: proj.x + proj.width/2,
+            y: proj.y + proj.height/2,
+            vx: (Math.random() - 0.5) * 2,
+            vy: (Math.random() - 0.5) * 2,
+            size: 5 + Math.random() * 5,
+            color: `hsla(270, 80%, 60%, ${Math.random() * 0.5 + 0.5})`,
+            life: 20
+          });
+        }
+        
+        // Hit enemies
+        enemies.forEach(enemy => {
+          if (!enemy.dead && rectCollision(proj, enemy)) {
+            enemy.health -= proj.damage;
+            enemy.hitTimer = 10;
+            proj.life = 0;
+            createHitParticles(enemy.x + enemy.width/2, enemy.y + enemy.height/2);
+            
+            if (enemy.health <= 0) {
+              enemy.dead = true;
+              score += 100;
+              createDeathParticles(enemy.x + enemy.width/2, enemy.y + enemy.height/2);
+            }
+          }
+        });
+      });
+      
+      projectiles = projectiles.filter(p => p.life > 0);
+      
+      // Update coins
+      coins.forEach(coin => {
+        if (!coin.collected && rectCollision(player, coin)) {
+          coin.collected = true;
+          score += 50;
+          createCoinParticles(coin.x + coin.width/2, coin.y + coin.height/2);
+        }
+      });
+      
+      // Update particles
+      particles.forEach(p => {
+        p.x += p.vx * deltaTime;
+        p.y += p.vy * deltaTime;
+        p.vy += 0.1 * deltaTime;
+        p.life -= deltaTime;
+        p.size *= 0.98;
+      });
+      
+      particles = particles.filter(p => p.life > 0);
+      
+      // Update HUD
+      document.getElementById('healthBar').style.width = `${(player.health / player.maxHealth) * 100}%`;
+      document.getElementById('manaBar').style.width = `${(player.mana / player.maxMana) * 100}%`;
+      document.getElementById('scoreDisplay').textContent = score;
+      
+      // Game over check
+      if (player.health <= 0) {
+        gameOver();
+      }
+      
+      // Fall death
+      if (player.y > canvas.height + 100) {
+        player.health = 0;
+        gameOver();
+      }
+    }
+    
+    function render() {
+      // Clear
+      ctx.fillStyle = '#1a1a2e';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // Background layers (parallax)
+      drawBackground();
+      
+      ctx.save();
+      ctx.translate(-cameraX, 0);
+      
+      // Draw platforms
+      platforms.forEach(plat => {
+        if (plat.type === 'ground') {
+          // Ground with gradient
+          const gradient = ctx.createLinearGradient(0, plat.y, 0, plat.y + plat.height);
+          gradient.addColorStop(0, '#4a5568');
+          gradient.addColorStop(1, '#2d3748');
+          ctx.fillStyle = gradient;
+          ctx.fillRect(plat.x, plat.y, plat.width, plat.height);
+          
+          // Grass on top
+          ctx.fillStyle = '#48bb78';
+          ctx.fillRect(plat.x, plat.y, plat.width, 8);
+        } else {
+          // Floating platform
+          ctx.fillStyle = '#553c9a';
+          ctx.fillRect(plat.x, plat.y, plat.width, plat.height);
+          ctx.fillStyle = '#805ad5';
+          ctx.fillRect(plat.x, plat.y, plat.width, 6);
+          
+          // Platform edges
+          ctx.fillStyle = '#322659';
+          ctx.fillRect(plat.x, plat.y + plat.height - 4, plat.width, 4);
+        }
+      });
+      
+      // Draw coins
+      coins.forEach(coin => {
+        if (coin.collected) return;
+        
+        const bob = Math.sin(Date.now() / 200 + coin.bobOffset) * 5;
+        
+        ctx.save();
+        ctx.translate(coin.x + coin.width/2, coin.y + coin.height/2 + bob);
+        
+        // Coin glow
+        ctx.shadowColor = '#fcd34d';
+        ctx.shadowBlur = 15;
+        
+        // Coin
+        ctx.fillStyle = '#fcd34d';
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Inner circle
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(0, 0, 8, 0, Math.PI * 2);
+        ctx.fill();
+        
+        ctx.restore();
+      });
+      
+      // Draw enemies
+      enemies.forEach(enemy => {
+        if (enemy.dead) return;
+        
+        ctx.save();
+        ctx.translate(enemy.x + enemy.width/2, enemy.y + enemy.height/2);
+        
+        if (enemy.hitTimer > 0) {
+          ctx.fillStyle = '#fff';
+        } else if (enemy.type === 'slime') {
+          // Slime
+          const squish = 1 + Math.sin(Date.now() / 150) * 0.1;
+          ctx.scale(squish, 1/squish);
+          
+          ctx.fillStyle = '#48bb78';
+          ctx.beginPath();
+          ctx.ellipse(0, 5, enemy.width/2, enemy.height/2 - 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          
+          // Eyes
+          ctx.fillStyle = '#fff';
+          ctx.beginPath();
+          ctx.arc(-8, -5, 6, 0, Math.PI * 2);
+          ctx.arc(8, -5, 6, 0, Math.PI * 2);
+          ctx.fill();
+          
+          ctx.fillStyle = '#000';
+          ctx.beginPath();
+          ctx.arc(-6, -5, 3, 0, Math.PI * 2);
+          ctx.arc(10, -5, 3, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Skeleton
+          ctx.fillStyle = enemy.hitTimer > 0 ? '#fff' : '#e2e8f0';
+          
+          // Body
+          ctx.fillRect(-10, -15, 20, 30);
+          
+          // Head
+          ctx.beginPath();
+          ctx.arc(0, -25, 12, 0, Math.PI * 2);
+          ctx.fill();
+          
+          // Eyes
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(-5, -27, 3, 0, Math.PI * 2);
+          ctx.arc(5, -27, 3, 0, Math.PI * 2);
+          ctx.fill();
+          
+          // Sword
+          ctx.fillStyle = '#a0aec0';
+          ctx.fillRect(enemy.direction > 0 ? 15 : -25, -10, 25, 5);
+        }
+        
+        // Health bar
+        if (enemy.health < enemy.maxHealth) {
+          ctx.fillStyle = '#000';
+          ctx.fillRect(-20, -enemy.height/2 - 15, 40, 6);
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(-19, -enemy.height/2 - 14, 38 * (enemy.health / enemy.maxHealth), 4);
+        }
+        
+        ctx.restore();
+      });
+      
+      // Draw projectiles
+      projectiles.forEach(proj => {
+        ctx.save();
+        ctx.translate(proj.x + proj.width/2, proj.y + proj.height/2);
+        
+        // Glow
+        ctx.shadowColor = '#a855f7';
+        ctx.shadowBlur = 20;
+        
+        // Magic orb
+        const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 15);
+        gradient.addColorStop(0, '#e9d5ff');
+        gradient.addColorStop(0.5, '#a855f7');
+        gradient.addColorStop(1, '#7c3aed');
+        
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.fill();
+        
+        ctx.restore();
+      });
+      
+      // Draw player
+      ctx.save();
+      ctx.translate(player.x + player.width/2, player.y + player.height/2);
+      
+      if (!player.facingRight) {
+        ctx.scale(-1, 1);
+      }
+      
+      // Invincibility flash
+      if (player.invincible && Math.floor(Date.now() / 50) % 2 === 0) {
+        ctx.globalAlpha = 0.5;
+      }
+      
+      // Body
+      ctx.fillStyle = '#4338ca';
+      ctx.fillRect(-15, -20, 30, 40);
+      
+      // Head
+      ctx.fillStyle = '#fcd9b6';
+      ctx.beginPath();
+      ctx.arc(0, -28, 12, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // Hair
+      ctx.fillStyle = '#1e1b4b';
+      ctx.beginPath();
+      ctx.arc(0, -32, 10, Math.PI, 0);
+      ctx.fill();
+      
+      // Eyes
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(3, -30, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1e1b4b';
+      ctx.beginPath();
+      ctx.arc(4, -30, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // Cape
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(-15, -15);
+      ctx.lineTo(-20, 20);
+      ctx.lineTo(-5, 15);
+      ctx.closePath();
+      ctx.fill();
+      
+      // Legs
+      const legOffset = player.grounded ? Math.sin(Date.now() / 100) * 5 : 0;
+      ctx.fillStyle = '#312e81';
+      ctx.fillRect(-12, 15, 10, 15 + legOffset);
+      ctx.fillRect(2, 15, 10, 15 - legOffset);
+      
+      // Sword
+      if (player.attacking) {
+        ctx.save();
+        ctx.rotate(-Math.PI / 4 + (20 - player.attackTimer) / 20 * Math.PI / 2);
+        
+        // Sword blade
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(15, -3, 35, 6);
+        
+        // Sword handle
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(8, -5, 10, 10);
+        
+        // Sword guard
+        ctx.fillStyle = '#fcd34d';
+        ctx.fillRect(13, -8, 4, 16);
+        
+        ctx.restore();
+      } else {
+        // Sword at rest
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(15, 0, 25, 5);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(10, -2, 8, 9);
+      }
+      
+      // Arm
+      ctx.fillStyle = '#4338ca';
+      ctx.fillRect(10, -10, 12, 10);
+      
+      ctx.restore();
+      
+      // Draw particles
+      particles.forEach(p => {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      
+      ctx.restore();
+    }
+    
+    function drawBackground() {
+      // Sky gradient
+      const skyGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      skyGradient.addColorStop(0, '#0f0f23');
+      skyGradient.addColorStop(0.5, '#1a1a3e');
+      skyGradient.addColorStop(1, '#2d1f4e');
+      ctx.fillStyle = skyGradient;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // Stars
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+      for (let i = 0; i < 50; i++) {
+        const x = (i * 137 + cameraX * 0.05) % canvas.width;
+        const y = (i * 89) % (canvas.height * 0.6);
+        const size = (i % 3) + 1;
+        ctx.beginPath();
+        ctx.arc(x, y, size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      
+      // Moon
+      ctx.fillStyle = '#fcd34d';
+      ctx.shadowColor = '#fcd34d';
+      ctx.shadowBlur = 30;
+      ctx.beginPath();
+      ctx.arc(canvas.width - 100 - cameraX * 0.02, 80, 40, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      
+      // Far mountains
+      ctx.fillStyle = '#2d3748';
+      for (let i = 0; i < 8; i++) {
+        const x = (i * 200 - cameraX * 0.1) % (canvas.width + 400) - 200;
+        const height = 100 + (i % 3) * 50;
+        ctx.beginPath();
+        ctx.moveTo(x, canvas.height);
+        ctx.lineTo(x + 100, canvas.height - height);
+        ctx.lineTo(x + 200, canvas.height);
+        ctx.closePath();
+        ctx.fill();
+      }
+      
+      // Near mountains
+      ctx.fillStyle = '#4a5568';
+      for (let i = 0; i < 10; i++) {
+        const x = (i * 150 - cameraX * 0.2) % (canvas.width + 300) - 150;
+        const height = 80 + (i % 4) * 30;
+        ctx.beginPath();
+        ctx.moveTo(x, canvas.height);
+        ctx.lineTo(x + 75, canvas.height - height);
+        ctx.lineTo(x + 150, canvas.height);
+        ctx.closePath();
+        ctx.fill();
+      }
+      
+      // Trees silhouette
+      ctx.fillStyle = '#1a202c';
+      for (let i = 0; i < 15; i++) {
+        const x = (i * 120 - cameraX * 0.3) % (canvas.width + 240) - 120;
+        const height = 60 + (i % 3) * 20;
+        
+        // Tree trunk
+        ctx.fillRect(x + 25, canvas.height - 60, 10, 30);
+        
+        // Tree crown
+        ctx.beginPath();
+        ctx.moveTo(x, canvas.height - 60);
+        ctx.lineTo(x + 30, canvas.height - 60 - height);
+        ctx.lineTo(x + 60, canvas.height - 60);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    
+    function rectCollision(a, b) {
+      return a.x < b.x + b.width &&
+             a.x + (a.width || 0) > b.x &&
+             a.y < b.y + b.height &&
+             a.y + (a.height || 0) > b.y;
+    }
+    
+    function createDustParticles(x, y) {
+      for (let i = 0; i < 8; i++) {
+        particles.push({
+          x: x + (Math.random() - 0.5) * 20,
+          y,
+          vx: (Math.random() - 0.5) * 4,
+          vy: -Math.random() * 3,
+          size: 4 + Math.random() * 4,
+          color: 'rgba(160, 174, 192, 0.7)',
+          life: 30
+        });
+      }
+    }
+    
+    function createJumpParticles(x, y) {
+      for (let i = 0; i < 12; i++) {
+        const angle = (i / 12) * Math.PI * 2;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * 3,
+          vy: Math.sin(angle) * 3,
+          size: 5 + Math.random() * 5,
+          color: `hsla(200, 80%, 60%, ${Math.random() * 0.5 + 0.5})`,
+          life: 25
+        });
+      }
+    }
+    
+    function createSlashParticles() {
+      const x = player.facingRight ? player.x + player.width + 20 : player.x - 20;
+      const y = player.y + player.height / 2;
+      
+      for (let i = 0; i < 10; i++) {
+        particles.push({
+          x: x + (Math.random() - 0.5) * 40,
+          y: y + (Math.random() - 0.5) * 40,
+          vx: (player.facingRight ? 1 : -1) * (Math.random() * 5 + 2),
+          vy: (Math.random() - 0.5) * 4,
+          size: 3 + Math.random() * 5,
+          color: `hsla(45, 90%, 70%, ${Math.random() * 0.5 + 0.5})`,
+          life: 20
+        });
+      }
+    }
+    
+    function createHitParticles(x, y) {
+      for (let i = 0; i < 15; i++) {
+        particles.push({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 8,
+          vy: (Math.random() - 0.5) * 8,
+          size: 4 + Math.random() * 6,
+          color: `hsla(0, 80%, 60%, ${Math.random() * 0.5 + 0.5})`,
+          life: 25
+        });
+      }
+    }
+    
+    function createDeathParticles(x, y) {
+      for (let i = 0; i < 25; i++) {
+        particles.push({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 10,
+          vy: (Math.random() - 0.5) * 10 - 3,
+          size: 5 + Math.random() * 8,
+          color: `hsla(${Math.random() * 60}, 80%, 50%, 0.8)`,
+          life: 40
+        });
+      }
+    }
+    
+    function createCoinParticles(x, y) {
+      for (let i = 0; i < 12; i++) {
+        const angle = (i / 12) * Math.PI * 2;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * 4,
+          vy: Math.sin(angle) * 4,
+          size: 4 + Math.random() * 4,
+          color: '#fcd34d',
+          life: 30
+        });
+      }
+    }
+    
+    function createMagicCastParticles(x, y) {
+      for (let i = 0; i < 15; i++) {
+        particles.push({
+          x: x + (Math.random() - 0.5) * 20,
+          y: y + (Math.random() - 0.5) * 20,
+          vx: (Math.random() - 0.5) * 3,
+          vy: (Math.random() - 0.5) * 3,
+          size: 5 + Math.random() * 8,
+          color: `hsla(270, 80%, 70%, ${Math.random() * 0.5 + 0.5})`,
+          life: 25
+        });
+      }
+    }
+    
+    function gameOver() {
+      gameRunning = false;
+      document.getElementById('gameOverScreen').style.display = 'flex';
+      document.getElementById('finalScore').textContent = score;
+      document.getElementById('hud').style.display = 'none';
+      document.getElementById('dpad').style.display = 'none';
+      document.getElementById('actionBtns').style.display = 'none';
+    }
+    
+    // Start
+    init();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9db62357d6735c61',t:'MTc3MzM1MzUyMi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
